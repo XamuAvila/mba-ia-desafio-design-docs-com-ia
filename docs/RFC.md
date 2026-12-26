@@ -33,13 +33,13 @@ flowchart LR
   D -->|replay manual ADMIN| O
 ```
 
-1. **Captura.** `changeStatus` grava o evento na outbox dentro da própria transação, apenas se algum webhook do cliente assina o novo status. Se a gravação falhar, a mudança de status sofre rollback. O payload é um snapshot do momento da mudança.
-2. **Entrega.** Um worker próprio, com seu PrismaClient, lê os pendentes a cada 2 segundos e chama o endpoint do cliente, com timeout de 10 segundos. Há um único worker.
-3. **Falhas.** Retry com backoff 1m/5m/30m/2h/12h (5 tentativas; ver RFC-QA-01). Esgotadas, o evento vai para uma DLQ em tabela separada, com replay manual restrito a ADMIN e registrado em log.
-4. **Segurança.** HTTPS obrigatório; corpo assinado com HMAC-SHA256, secret única por endpoint, rotação com 24h de convivência; limite de 64KB por payload.
-5. **Semântica.** At-least-once; o cliente deduplica pelo `X-Event-Id`.
-6. **Autoatendimento por API.** Cadastro, edição, remoção, listagem, rotação de secret e histórico de entregas. Sem interface visual.
-7. **Aderência ao código.** Módulo `src/modules/webhooks` (novo, a criar) no padrão dos demais, entry-point `src/worker.ts` (novo, a criar), erros `WEBHOOK_*` sobre `AppError`, Pino, middleware de erro e Zod já existentes.
+1. **RFC-PROP-01 — Captura.** `changeStatus` grava o evento na outbox dentro da própria transação, apenas se algum webhook do cliente assina o novo status. Se a gravação falhar, a mudança de status sofre rollback. O payload é um snapshot do momento da mudança.
+2. **RFC-PROP-02 — Entrega.** Um worker próprio, com seu PrismaClient, lê os pendentes a cada 2 segundos e chama o endpoint do cliente, com timeout de 10 segundos. Há um único worker.
+3. **RFC-PROP-03 — Falhas.** Retry com backoff 1m/5m/30m/2h/12h (5 tentativas; ver RFC-QA-01). Esgotadas, o evento vai para uma DLQ em tabela separada, com replay manual restrito a ADMIN e registrado em log.
+4. **RFC-PROP-04 — Segurança.** HTTPS obrigatório; corpo assinado com HMAC-SHA256, secret única por endpoint, rotação com 24h de convivência; limite de 64KB por payload.
+5. **RFC-PROP-05 — Semântica.** At-least-once; o cliente deduplica pelo `X-Event-Id`.
+6. **RFC-PROP-06 — Autoatendimento por API.** Cadastro, edição, remoção, listagem, rotação de secret e histórico de entregas. Sem interface visual.
+7. **RFC-PROP-07 — Aderência ao código.** Módulo `src/modules/webhooks` (novo, a criar) no padrão dos demais, entry-point `src/worker.ts` (novo, a criar), erros `WEBHOOK_*` sobre `AppError`, Pino, middleware de erro e Zod já existentes.
 
 Contratos, fluxos, modelo de dados e matriz de erros estão no [FDD](./FDD.md).
 
