@@ -43,7 +43,7 @@ Cada item com ID no [PRD](./PRD.md), no [RFC](./RFC.md), no [FDD](./FDD.md) e no
 | PRD-NFR-08 | docs/PRD.md | Requisito Não Funcional | Entrega roda separada da API | TRANSCRICAO | [09:11] Diego |
 | PRD-NFR-09 | docs/PRD.md | Restrição | Sem infraestrutura nova | TRANSCRICAO | [09:07] Diego |
 | PRD-NFR-10 | docs/PRD.md | Restrição | Ordem só por pedido e com um único processador | TRANSCRICAO | [09:12] Diego; [09:13] Larissa |
-| PRD-DEC-01 | docs/PRD.md | Trade-off | Outbox: não perde evento, em troca de mais carga no banco | TRANSCRICAO | [09:06] Diego; [09:08] Larissa |
+| PRD-DEC-01 | docs/PRD.md | Trade-off | Outbox: não perde evento, em troca de acúmulo de eventos no MySQL | TRANSCRICAO | [09:06] Diego; [09:07] Bruno; [09:08] Diego; [09:08] Larissa |
 | PRD-DEC-02 | docs/PRD.md | Trade-off | Worker com polling: isolamento e simplicidade, até 2s de espera | TRANSCRICAO | [09:10] Larissa; [09:11] Diego |
 | PRD-DEC-03 | docs/PRD.md | Trade-off | Retry e DLQ: tolera indisponibilidade longa, falha demora a se confirmar | TRANSCRICAO | [09:17] Diego; [09:18] Diego |
 | PRD-DEC-04 | docs/PRD.md | Trade-off | HMAC por endpoint: isolamento entre clientes, várias secrets a gerir | TRANSCRICAO | [09:21] Sofia; [09:22] Sofia |
@@ -68,7 +68,7 @@ Cada item com ID no [PRD](./PRD.md), no [RFC](./RFC.md), no [FDD](./FDD.md) e no
 | PRD-CA-05 | docs/PRD.md | Critério de aceite | Assinatura validável, inclusive nas 24h após rotação | TRANSCRICAO | [09:20] Sofia; [09:21] Sofia |
 | PRD-CA-06 | docs/PRD.md | Critério de aceite | Histórico mostra o resultado de cada entrega | TRANSCRICAO | [09:34] Marcos |
 | PRD-CA-07 | docs/PRD.md | Critério de aceite | Só ADMIN reprocessa, com registro de quem fez | TRANSCRICAO | [09:36] Sofia; [09:36] Larissa |
-| PRD-TST-01 | docs/PRD.md | Teste | Testes de integração e ponta a ponta na entrega | TRANSCRICAO | [09:46] Larissa |
+| PRD-TST-01 | docs/PRD.md | Teste | Testes ponta a ponta na entrega, junto com a integração no order.service | TRANSCRICAO | [09:46] Larissa |
 | PRD-TST-02 | docs/PRD.md | Teste | Cenários dos clientes a validar (seleção proposta) | TRANSCRICAO | [09:02] Marcos; [09:16] Diego; [09:21] Sofia; [09:33] Marcos; [09:36] Sofia |
 | PRD-TST-03 | docs/PRD.md | Teste | Sem registro do evento, o status do pedido não muda | TRANSCRICAO | [09:40] Bruno |
 | PRD-TST-04 | docs/PRD.md | Teste | Revisão de segurança de HMAC e geração de secret antes do deploy | TRANSCRICAO | [09:46] Sofia |
@@ -140,7 +140,7 @@ Cada item com ID no [PRD](./PRD.md), no [RFC](./RFC.md), no [FDD](./FDD.md) e no
 | FDD-ERR-05 | docs/FDD.md | Erro | WEBHOOK_DEAD_LETTER_NOT_FOUND no replay (código proposto) | TRANSCRICAO | [09:18] Diego; [09:29] Larissa |
 | FDD-ERR-06 | docs/FDD.md | Erro | WEBHOOK_DELIVERY_TIMEOUT, motivo de falha (código proposto) | TRANSCRICAO | [09:42] Diego; [09:29] Larissa |
 | FDD-ERR-07 | docs/FDD.md | Erro | WEBHOOK_DELIVERY_FAILED, motivo de falha (código proposto) | TRANSCRICAO | [09:18] Diego; [09:29] Larissa |
-| FDD-VAL-01 | docs/FDD.md | Decisão | https validado no service para responder WEBHOOK_INVALID_URL (proposto) | TRANSCRICAO | [09:23] Sofia; [09:28] Bruno |
+| FDD-VAL-01 | docs/FDD.md | Proposta | https validado no service para responder WEBHOOK_INVALID_URL (proposto) | TRANSCRICAO | [09:23] Sofia; [09:28] Bruno |
 | FDD-RES-01 | docs/FDD.md | Resiliência | Timeout de 10s por chamada | TRANSCRICAO | [09:42] Diego |
 | FDD-RES-02 | docs/FDD.md | Resiliência | Backoff 1m/5m/30m/2h/12h; próximo envio persistido (proposto) | TRANSCRICAO | [09:17] Larissa |
 | FDD-RES-03 | docs/FDD.md | Resiliência | Fallback em DLQ com replay; sem canal alternativo | TRANSCRICAO | [09:18] Diego; [09:37] Larissa |
