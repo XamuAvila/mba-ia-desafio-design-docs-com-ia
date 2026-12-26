@@ -81,7 +81,7 @@ Cadastro, edição, remoção e listagem de webhooks por API; filtro por status;
 
 | Decisão | O que se ganha / o que se paga |
 |---|---|
-| **PRD-DEC-01** — [Outbox no MySQL](./adrs/ADR-001-outbox-no-mysql.md) | não perde evento, sem infra nova / mais carga no banco |
+| **PRD-DEC-01** — [Outbox no MySQL](./adrs/ADR-001-outbox-no-mysql.md) | não perde evento, sem infra nova / eventos se acumulam no MySQL, o que pede índice e leitura em lotes; o arquivamento fica fora do escopo ([09:07] Bruno; [09:08] Diego) |
 | **PRD-DEC-02** — [Worker separado com polling](./adrs/ADR-002-worker-em-processo-separado-com-polling.md) | isolamento e simplicidade / até 2s de espera, mais um processo |
 | **PRD-DEC-03** — [Retry e DLQ](./adrs/ADR-003-retry-com-backoff-exponencial-e-dlq.md) | tolera indisponibilidade longa / falha pode levar cerca de 15h a se confirmar |
 | **PRD-DEC-04** — [HMAC por endpoint](./adrs/ADR-004-hmac-sha256-com-secret-por-endpoint.md) | isolamento entre clientes / gestão de várias secrets |
@@ -122,7 +122,7 @@ Probabilidade e impacto não foram classificados na reunião; são **avaliação
 
 ## Estratégia de testes e validação
 
-- **PRD-TST-01** — Testes de integração e ponta a ponta fazem parte da entrega ([09:46] Larissa).
+- **PRD-TST-01** — Testes ponta a ponta entram na estimativa de entrega, junto com a integração no `order.service` ([09:46] Larissa).
 - **PRD-TST-02** — Cenários dos clientes a validar: notificação recebida em menos de 10 segundos; indisponibilidade de duas horas seguida de entrega; filtro por status; rotação de secret com 24 horas de convivência; reprocessamento só por administrador.
 - **PRD-TST-03** — Garantia a validar: se o evento não puder ser registrado, o status do pedido não muda.
 - **PRD-TST-04** — Revisão de segurança de HMAC e geração de secret pela Sofia antes do deploy ([09:46] Sofia).
