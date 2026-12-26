@@ -11,9 +11,9 @@ A regra que guiou tudo: cada requisito, decisão ou restrição precisa apontar 
 ## Ferramentas de IA utilizadas
 
 - **Claude Code**: ferramenta principal, usada para ler o código e a transcrição, gerar os documentos e rodar as verificações.
-- **Claude Opus (5.5 e 5.6)**: planejamento e orquestração da sessão principal.
-- **Claude Opus 5.5, em agente separado com contexto limpo**: revisor independente, somente leitura.
-- **Subagentes Claude Sonnet (5.5 e 5.6)**: extração, escrita dos documentos, correções e execução das verificações.
+- **Claude Opus**: planejamento e orquestração da sessão principal.
+- **Claude Opus, em agente separado com contexto limpo**: revisor independente, somente leitura.
+- **Subagentes Claude Sonnet**: extração, escrita dos documentos, correções e execução das verificações.
 - **Regras do [ponytail](https://github.com/DietrichGebert/ponytail), nível ultra**: cortar texto de enchimento, nunca seção exigida. Apliquei o texto das regras, sem instalar o plugin.
 - **Scripts Node determinísticos, escritos com IA**: conferem seções, contagens, timestamps com falante e caminhos de arquivo. Ficam fora do repositório.
 
