@@ -37,6 +37,7 @@ No código, a única entry-point é `src/server.ts` (`bootstrap()`: `buildApp({ 
 ### Negativas
 - Latência mínima de até 2s mesmo sem carga.
 - Ordering só por `order_id` e só enquanto houver um único worker; escalar exige particionar por `order_id` ou lock pessimista, "problema do futuro" ([09:13] Diego).
+- Mesmo com um único worker, o retry pode quebrar a ordem por `order_id`: um evento em backoff ([09:17] Larissa) pode ser ultrapassado por um posterior do mesmo pedido, pois a ordem assumida é a do `created_at` ([09:12] Diego); em aberto em [RFC-QA-02](../RFC.md#questões-em-aberto).
 - Mais um processo para operar e dois pools de conexão ao mesmo banco.
 
 Trade-off: troca-se reatividade imediata por simplicidade e isolamento de falha, aceitando até 2s de atraso e a perda da garantia de ordem ao escalar.
