@@ -37,7 +37,7 @@ Com retry ([ADR-003](./ADR-003-retry-com-backoff-exponencial-e-dlq.md)) e replay
 
 Trade-off: simplicidade e confiabilidade de entrega em troca de duplicatas possíveis e da obrigação de idempotência no cliente.
 
-**Em aberto (não discutido):** se um replay de DLQ preserva o `event_id` original; a reunião não trata do caso. A ordem de entrega também não é garantida globalmente, só por `order_id` com um único worker ([ADR-002](./ADR-002-worker-em-processo-separado-com-polling.md)).
+**Em aberto:** [RFC-QA-02](../RFC.md#questões-em-aberto) e [RFC-QA-04](../RFC.md#questões-em-aberto); se o replay preserva o `event_id`, ver o [FDD](../FDD.md#pontos-em-aberto).
 
 ## Referências
 

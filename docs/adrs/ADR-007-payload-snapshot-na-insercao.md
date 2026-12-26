@@ -16,7 +16,7 @@ Bruno perguntou se o evento da outbox guarda o payload já renderizado ou só o 
 
 Renderizar o payload na hora da inserção e guardá-lo na `webhook_outbox` ([09:52] Larissa): "Se o pedido mudar depois, o evento ainda reflete o estado de quando o status mudou". O snapshot é gravado dentro da mesma transação de `changeStatus`, via `publishWebhookEvent(tx, order, fromStatus, toStatus)` ([ADR-006](./ADR-006-reuso-dos-padroes-do-projeto.md), [ADR-001](./ADR-001-outbox-no-mysql.md)).
 
-Conteúdo, conforme [09:43] Diego: JSON com `event_id`, `event_type` (ex.: "order.status_changed"), `timestamp` ISO 8601, `order_id`, `order_number`, `from_status`, `to_status`, `customer_id` e campos básicos da order (ex.: `total_cents`). Sem `items`, para não inflar; o cliente consulta `GET /orders/:id` se quiser detalhes.
+Conteúdo, conforme [09:43] Diego: JSON com `event_id`, `event_type` (ex.: "order.status_changed"), `timestamp` ISO 8601, `order_id`, `order_number`, `from_status`, `to_status`, `customer_id` e campos básicos da order (ex.: `total_cents`). Sem `items`, para não inflar; o cliente consulta `GET /orders/:id` (caminho relativo à base `/api/v1`) se quiser detalhes.
 
 ## Alternativas Consideradas
 
@@ -36,7 +36,7 @@ Conteúdo, conforme [09:43] Diego: JSON com `event_id`, `event_type` (ex.: "orde
 
 Trade-off: fidelidade ao momento da mudança e worker simples, em troca de mais dado por linha na outbox e de dados potencialmente desatualizados no momento do envio.
 
-**Em aberto (não discutido):** comportamento ao exceder o limite de 64KB ([09:24] Larissa) no momento da inserção; relação entre `timestamp` do payload (ISO 8601) e o header `X-Timestamp`, definido como o momento do envio ([09:44] Diego); nomenclatura snake_case do payload frente ao camelCase do restante da API.
+**Em aberto:** efeito do erro de 64KB: ver [RFC-QA-05](../RFC.md#questões-em-aberto); `timestamp`, `X-Timestamp` e snake_case no [FDD](../FDD.md#fdd-contrato-08--requisição-de-saída-para-o-cliente).
 
 ## Referências
 

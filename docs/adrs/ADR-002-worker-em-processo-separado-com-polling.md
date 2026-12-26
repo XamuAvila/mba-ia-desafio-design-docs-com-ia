@@ -12,14 +12,14 @@ Aceita. Polling fechado em [09:10] Larissa ("Worker em polling, 2s... Aceitamos"
 
 Os eventos ficam na `webhook_outbox` ([ADR-001](./ADR-001-outbox-no-mysql.md)) e alguém precisa lê-los e chamar o HTTP do cliente. O critério do cliente é "abaixo de 10 segundos" ([09:02] Marcos). O MySQL não tem listener nativo como o NOTIFY/LISTEN do Postgres ([09:09] Diego).
 
-No código, a única entry-point é `src/server.ts` (`bootstrap()`: `buildApp({ prisma })`, `listen`, shutdown em SIGINT/SIGTERM com `prisma.$disconnect()`). `src/config/database.ts` instancia o `prisma` no import. O `package.json` não tem script `worker`; `src/worker.ts` não existe.
+No código, a única entry-point é `src/server.ts` (`bootstrap()`: `buildApp({ prisma })`, `listen`, shutdown em SIGINT/SIGTERM com `prisma.$disconnect()`). `src/config/database.ts` instancia o `prisma` no import. O `package.json` não tem script `worker`; `src/worker.ts` ainda não existe (novo, a criar).
 
 ## Decisão
 
 - O worker faz polling em loop a cada 2 segundos: busca os eventos pendentes mais antigos, processa e marca ([09:09] Diego). Latência de 2s no pior caso, aceita ([09:10] Larissa).
-- O worker roda como processo separado da API: nova entry-point `src/worker.ts` (a criar) e script `npm run worker` ([09:11] Larissa). Mesmo banco e mesma stack, mas fora do processo da API ([09:11] Diego).
+- O worker roda como processo separado da API: nova entry-point `src/worker.ts` (novo, a criar) e script `npm run worker` ([09:11] Larissa). Mesmo banco e mesma stack, mas fora do processo da API ([09:11] Diego).
 - PrismaClient próprio no worker: "PrismaClient é por processo", mesma `DATABASE_URL` ([09:30] Bruno).
-- A lógica de processamento fica no módulo, num arquivo tipo `webhook.worker.ts` ou `webhook.processor.ts` ([09:28] Bruno).
+- A lógica de processamento fica no módulo, num arquivo tipo `webhook.worker.ts` ou `webhook.processor.ts` (novo, a criar) ([09:28] Bruno).
 - Single-worker: a ordem de entrega segue o `created_at` da outbox, o que dá ordering implícita por `order_id`. Limitação conhecida: sem garantia global e sem garantia se houver múltiplos workers ([09:12] Diego; [09:13] Larissa).
 
 ## Alternativas Consideradas
@@ -42,7 +42,7 @@ No código, a única entry-point é `src/server.ts` (`bootstrap()`: `buildApp({ 
 
 Trade-off: troca-se reatividade imediata por simplicidade e isolamento de falha, aceitando até 2s de atraso e a perda da garantia de ordem ao escalar.
 
-**Em aberto (não discutido):** tamanho do batch ("pequeno"); recuperação de linhas em "processando" se o worker cair; nome final do arquivo do processor; como o polling 2s e o timeout de 10s do HTTP ([ADR-003](./ADR-003-retry-com-backoff-exponencial-e-dlq.md)) serão configurados (`src/config/env.ts` não tem variáveis de webhook/worker).
+**Em aberto:** [RFC-QA-02](../RFC.md#questões-em-aberto), [RFC-QA-08](../RFC.md#questões-em-aberto) e [RFC-QA-09](../RFC.md#questões-em-aberto); tamanho do lote, nome do arquivo do processador e configuração no [FDD](../FDD.md#pontos-em-aberto).
 
 ## Referências
 
@@ -52,7 +52,7 @@ Trade-off: troca-se reatividade imediata por simplicidade e isolamento de falha,
 - [09:10] Larissa — decisão do polling
 - [09:10] Marcos — "2 segundos serve"
 - [09:11] Diego — processo separado
-- [09:11] Larissa — `src/worker.ts` e `npm run worker`
+- [09:11] Larissa — `src/worker.ts` (novo, a criar) e `npm run worker`
 - [09:12] Diego — ordering com single-worker
 - [09:13] Larissa — limitação conhecida
 - [09:28] Bruno — arquivo do processor

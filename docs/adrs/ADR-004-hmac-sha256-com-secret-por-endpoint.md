@@ -18,7 +18,6 @@ Os eventos carregam dados de pedidos e saem para um endpoint fora da infra da pl
 - Uma secret única por endpoint de webhook, nunca global ([09:21] Sofia). A tabela de configuração guarda url, secret, `customer_id` e estado ativo ([09:21] Bruno, confirmado por Sofia).
 - A secret é gerada pela plataforma e devolvida na criação ([09:31] Marcos).
 - Rotação: o cliente pede nova secret por endpoint da API; a antiga continua válida por 24 horas em paralelo e depois deixa de valer ([09:21] Sofia).
-- Sofia pediu ao menos dois dias úteis para revisar o código de segurança (HMAC e geração de secret) antes do deploy ([09:46] Sofia).
 
 Fora deste ADR por decisão dos próprios falantes: https obrigatório é "só uma validação no schema Zod" ([09:23] Sofia) e o limite de 64KB é requisito não funcional ([09:24] Larissa).
 
@@ -37,11 +36,12 @@ Fora deste ADR por decisão dos próprios falantes: https obrigatório é "só u
 ### Negativas
 - A plataforma precisa guardar secrets, gerá-las e rotacioná-las: mais superfície a proteger e mais um endpoint na API.
 - Durante as 24h existem duas secrets válidas por endpoint; a complexidade fica no lado da plataforma.
-- O logger atual não redige `secret` nem `signature`: `src/shared/logger/index.ts` mascara só `authorization`, `cookie`, `*.password`, `*.passwordHash`, `*.token` e `*.accessToken`. A reunião não tratou disso.
+- O logger atual (`src/shared/logger/index.ts`) não redige secrets nem assinatura (ver [FDD-OBS-04](../FDD.md#observabilidade)). A reunião não tratou disso.
+- Exige revisão de segurança do código (HMAC e geração de secret) antes do deploy, ao menos dois dias úteis ([09:46] Sofia).
 
 Trade-off: segurança e isolamento por cliente em troca de gestão de secrets (armazenar, rotacionar, conviver com duas válidas) e de revisão de segurança antes do deploy.
 
-**Em aberto (não discutido):** como assinar durante as 24h (duas assinaturas no header ou só a nova); modelagem de armazenamento da secret anterior; método e rota do endpoint de rotação; se a assinatura cobre também `X-Timestamp` (a reunião diz só "sobre o corpo do request").
+**Em aberto:** [RFC-QA-03](../RFC.md#questões-em-aberto); o armazenamento da secret anterior e a rota de rotação estão propostos no [FDD](../FDD.md#contratos-públicos).
 
 ## Referências
 

@@ -17,7 +17,7 @@ O cliente pode estar offline ([09:14] Larissa). É preciso retentar sem deixar e
 - Backoff exponencial com **5 tentativas e intervalos 1m/5m/30m/2h/12h**; esgotadas, a falha é permanente e o evento vai para a DLQ ([09:15], [09:17] Diego; [09:17] Larissa). Diego estimou "quase 15 horas entre primeira falha e última tentativa".
 - Timeout de 10s por chamada; estourou, conta como falha e marca para retry ([09:42] Diego).
 - DLQ em tabela separada, `webhook_dead_letter`, com payload, motivo da falha e timestamp: leitura da outbox fica mais limpa e serve de evidência para debug e reprocessamento ([09:18] Diego).
-- Replay manual via `POST /admin/webhooks/dead-letter/:id/replay`, que recoloca o evento na outbox como pendente ([09:18], [09:35] Diego). Exige role ADMIN (reaproveitando `requireRole`, ver [ADR-006](./ADR-006-reuso-dos-padroes-do-projeto.md)) e registra em log quem executou ([09:36] Sofia, Larissa).
+- Replay manual via `POST /admin/webhooks/dead-letter/:id/replay` (caminho relativo à base `/api/v1`), que recoloca o evento na outbox como pendente ([09:18], [09:35] Diego). Exige role ADMIN (reaproveitando `requireRole`, ver [ADR-006](./ADR-006-reuso-dos-padroes-do-projeto.md)) e registra em log quem executou ([09:36] Sofia, Larissa).
 
 ## Alternativas Consideradas
 
@@ -39,11 +39,7 @@ O cliente pode estar offline ([09:14] Larissa). É preciso retentar sem deixar e
 
 Trade-off: janela longa de recuperação e DLQ isolada, ao custo de latência alta nas falhas e de operação manual no reprocessamento.
 
-**Em aberto:**
-- A contagem não está resolvida: "5 tentativas" com 5 intervalos implica o primeiro envio mais 5 retentativas; com 4 intervalos o primeiro envio conta como tentativa. A reunião não esclareceu.
-- O status "falhou" da outbox ([09:08] Diego) coexiste com a DLQ; seu papel exato (falha transitória aguardando retry, por inferência) não foi dito.
-- Comportamento ao exceder 64KB (evento vai à DLQ ou erro) e a tabela do histórico de entregas não foram definidos.
-- Email ao cliente após falhas fica para próxima fase ([09:37] Larissa); rate limiting de saída é "observar e decidir depois" ([09:39] Larissa).
+**Em aberto:** contagem de tentativas ([RFC-QA-01](../RFC.md#questões-em-aberto)); efeito do erro de 64KB: ver [RFC-QA-05](../RFC.md#questões-em-aberto); [RFC-QA-06](../RFC.md#questões-em-aberto) e [RFC-QA-11](../RFC.md#questões-em-aberto); papel do estado "falhou" e histórico de entregas no [FDD](../FDD.md#pontos-em-aberto).
 
 ## Referências
 

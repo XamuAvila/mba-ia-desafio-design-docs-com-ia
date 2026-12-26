@@ -16,10 +16,10 @@ O código já tem um padrão claro: cada domínio é um módulo em `src/modules`
 
 Webhook segue os padrões existentes, sem tecnologia nova ([09:29] Bruno):
 
-- **Módulo** `src/modules/webhooks` com controller, service, repository, routes e schemas, igual a `src/modules/orders/*` (`order.controller.ts`, `order.service.ts`, `order.repository.ts`, `order.routes.ts`, `order.schemas.ts`). A lógica do worker fica em arquivo do módulo; o entry-point é `src/worker.ts` ([09:28] Bruno; ver [ADR-002](./ADR-002-worker-em-processo-separado-com-polling.md)). Rotas novas entram em `src/routes/index.ts`; a composição manual fica em `src/app.ts` (`buildControllers`).
+- **Módulo** `src/modules/webhooks` (novo, a criar) com controller, service, repository, routes e schemas, igual a `src/modules/orders/*` (`order.controller.ts`, `order.service.ts`, `order.repository.ts`, `order.routes.ts`, `order.schemas.ts`). A lógica do worker fica em arquivo do módulo; o entry-point é `src/worker.ts` (novo, a criar) ([09:28] Bruno; ver [ADR-002](./ADR-002-worker-em-processo-separado-com-polling.md)). Rotas novas entram em `src/routes/index.ts`; a composição manual fica em `src/app.ts` (`buildControllers`).
 - **Erros:** `AppError` (`src/shared/errors/app-error.ts`, com `statusCode`, `errorCode`, `details`) e as subclasses de `src/shared/errors/http-errors.ts`, com códigos próprios no prefixo `WEBHOOK_` (ex.: `WEBHOOK_NOT_FOUND`, `WEBHOOK_INVALID_URL`, `WEBHOOK_SECRET_REQUIRED`, "etc.") ([09:28] Bruno; [09:29] Larissa). A lista completa não foi definida.
 - **Middleware de erro:** `src/middlewares/error.middleware.ts` já trata `AppError`, Zod e Prisma; "vai pegar nossos erros sem precisar mudar nada" ([09:29] Bruno).
-- **Validação:** schemas Zod e o middleware `validate` (`src/middlewares/validate.middleware.ts`); a exigência de https vira validação no schema ([09:23] Sofia).
+- **Validação:** schemas Zod e o middleware `validate` (`src/middlewares/validate.middleware.ts`). Há um conflito a resolver: a reunião pôs a exigência de https no schema Zod ([09:23] Sofia) e também citou o código `WEBHOOK_INVALID_URL` ([09:28] Bruno), mas o middleware atual devolve todo erro de schema como `VALIDATION_ERROR`. A solução proposta está na [matriz de erros do FDD](../FDD.md#matriz-de-erros-previstos).
 - **Logger:** Pino via `src/shared/logger/index.ts`, nada novo ([09:29] Bruno).
 - **Autorização:** `authenticate` e `requireRole` de `src/middlewares/auth.middleware.ts`. O replay de DLQ exige role ADMIN com `requireRole` ([09:36] Larissa); o restante do CRUD aceita qualquer role autenticada, "por enquanto" ([09:37] Sofia).
 - **Hook em `changeStatus`:** função `publishWebhookEvent(tx, order, fromStatus, toStatus)` que recebe o `tx` da transação atual, chamada por `order.service.ts` ([09:41] Bruno); "função pura recebendo o tx" ([09:41] Diego).
@@ -37,13 +37,13 @@ Webhook segue os padrões existentes, sem tecnologia nova ([09:29] Bruno):
 - `OrderService` não ganha dependência nova no construtor (hoje `OrderRepository` e `PrismaClient`).
 
 ### Negativas
-- `NotFoundError` e `ValidationError` têm código fixo (`NOT_FOUND`, `VALIDATION_ERROR`): `WEBHOOK_NOT_FOUND` e `WEBHOOK_INVALID_URL` exigem novas subclasses de `AppError` ou de `ConflictError`/`UnprocessableEntityError`.
-- O logger redige apenas `authorization`, `cookie`, `*.password`, `*.passwordHash`, `*.token` e `*.accessToken`; secrets de webhook não estão cobertas (ver [ADR-004](./ADR-004-hmac-sha256-com-secret-por-endpoint.md)).
+- `NotFoundError` e `ValidationError` têm código fixo (`NOT_FOUND`, `VALIDATION_ERROR`): `WEBHOOK_NOT_FOUND` exige uma subclasse nova de `AppError`; `WEBHOOK_INVALID_URL` pode usar `BadRequestError(message, 'WEBHOOK_INVALID_URL')` (400).
+- O logger atual não redige secrets de webhook (ver [FDD-OBS-04](../FDD.md#observabilidade)).
 - `changeStatus` passa a depender de `publishWebhookEvent` e de uma tabela nova; os testes existentes rodam contra MySQL real e a limpeza em `tests/setup.ts` precisará incluir as novas tabelas.
 
 Trade-off: consistência e menor risco de implementação em troca de ficar preso aos limites dos padrões atuais (códigos fixos, roles só `ADMIN|OPERATOR`, logger sem redação de secret).
 
-**Em aberto (não discutido):** `OrderService.create` grava histórico sem passar por `changeStatus`; a reunião não decidiu evento de criação. Não existe role de cliente; CRUD aberto a qualquer role autenticada, sem decisão sobre ownership do `customer_id` (recebido no body ou path, "não vem do JWT", [09:32] Larissa).
+**Em aberto:** [RFC-QA-07](../RFC.md#questões-em-aberto) e [RFC-QA-10](../RFC.md#questões-em-aberto); evento na criação do pedido no [FDD](../FDD.md#pontos-em-aberto).
 
 ## Referências
 

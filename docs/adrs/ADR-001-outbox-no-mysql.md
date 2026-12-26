@@ -45,7 +45,7 @@ Detalhes decididos na reunião:
 
 Trade-off: abre-se mão de uma fila dedicada e reativa em troca de consistência transacional e zero infra nova, ao custo de carga extra no MySQL e de tabela a manter.
 
-**Em aberto (não discutido na reunião):** tratamento de linhas presas em "processando" se o worker cair; colunas exatas da tabela; se a criação do pedido (`OrderService.create`, que não passa por `changeStatus`) gera evento.
+**Em aberto:** linhas presas em "processando" ([RFC-QA-08](../RFC.md#questões-em-aberto)); colunas da tabela e evento na criação do pedido no [FDD](../FDD.md#pontos-em-aberto).
 
 ## Referências
 
