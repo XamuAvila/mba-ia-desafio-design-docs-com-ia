@@ -81,7 +81,7 @@ onFailure(row):
   else status = 'PENDING'; nextAttemptAt = now + delay
 ```
 
-A linha volta a `PENDING` **(proposto)**, pois o worker lê só pendentes ([09:08] Diego). O uso do estado `FAILED` não foi definido: o [ADR-003](./adrs/ADR-003-retry-com-backoff-exponencial-e-dlq.md) infere "falha transitória", o que exigiria o worker ler também esse estado.
+A linha volta a `PENDING` **(proposto)**, pois o worker lê só pendentes ([09:08] Diego). O uso do estado `FAILED` (o "falhou" da mesma fala) não foi definido, e o [ADR-003](./adrs/ADR-003-retry-com-backoff-exponencial-e-dlq.md) deixa o ponto em aberto; se ele marcar a linha que aguarda retry, o worker terá de ler também esse estado.
 
 ### **FDD-FLUXO-04** — Envio à DLQ
 
@@ -114,19 +114,37 @@ Comuns a todos: 401 `UNAUTHORIZED`, 400 `VALIDATION_ERROR` (schema Zod), 500 `IN
 
 `POST /api/v1/webhooks` **(proposto)**. `customerId` vai no body, nunca no JWT ([09:32] Larissa). A secret é gerada pela plataforma e devolvida na criação ([09:31] Marcos). Status: 201, 400, 401, 404 (cliente inexistente; sai como `NOT_FOUND`, de `NotFoundError('Customer')`, e não como `WEBHOOK_*`).
 
-```json
-// request — headers: Authorization, Content-Type: application/json
+Request:
+
+```http
+POST /api/v1/webhooks HTTP/1.1
+Authorization: Bearer <jwt>
+Content-Type: application/json
+
 {
   "customerId": "6f1c2a9e-3b7d-4c21-9a55-0d8e1f2a3b4c",
   "url": "https://cliente.example.com/webhooks/pedidos",
-  "statuses": ["SHIPPED", "DELIVERED"]
+  "statuses": [
+    "SHIPPED",
+    "DELIVERED"
+  ]
 }
-// response 201
+```
+
+Response:
+
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json
+
 {
   "id": "b2a7e0c4-58d1-4f0e-8c3b-7a9d2e1f6c05",
   "customerId": "6f1c2a9e-3b7d-4c21-9a55-0d8e1f2a3b4c",
   "url": "https://cliente.example.com/webhooks/pedidos",
-  "statuses": ["SHIPPED", "DELIVERED"],
+  "statuses": [
+    "SHIPPED",
+    "DELIVERED"
+  ],
   "active": true,
   "secret": "<gerada pela plataforma>"
 }
@@ -136,17 +154,37 @@ Comuns a todos: 401 `UNAUTHORIZED`, 400 `VALIDATION_ERROR` (schema Zod), 500 `IN
 
 `GET /api/v1/customers/:customerId/webhooks` **(proposto)**. Paginação no formato de `src/shared/http/response.ts`. A secret não é devolvida **(proposto)**. Status: 200, 400, 401, 404 (cliente inexistente, `NOT_FOUND`) **(proposto)**.
 
-```json
-// request — sem body; query: ?page=1&pageSize=20
-// response 200
+Request:
+
+```http
+GET /api/v1/customers/6f1c2a9e-3b7d-4c21-9a55-0d8e1f2a3b4c/webhooks?page=1&pageSize=20 HTTP/1.1
+Authorization: Bearer <jwt>
+```
+
+Response:
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
 {
-  "data": [{
-    "id": "b2a7e0c4-58d1-4f0e-8c3b-7a9d2e1f6c05",
-    "url": "https://cliente.example.com/webhooks/pedidos",
-    "statuses": ["SHIPPED", "DELIVERED"],
-    "active": true
-  }],
-  "pagination": { "page": 1, "pageSize": 20, "total": 1, "totalPages": 1 }
+  "data": [
+    {
+      "id": "b2a7e0c4-58d1-4f0e-8c3b-7a9d2e1f6c05",
+      "url": "https://cliente.example.com/webhooks/pedidos",
+      "statuses": [
+        "SHIPPED",
+        "DELIVERED"
+      ],
+      "active": true
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "pageSize": 20,
+    "total": 1,
+    "totalPages": 1
+  }
 }
 ```
 
@@ -154,14 +192,35 @@ Comuns a todos: 401 `UNAUTHORIZED`, 400 `VALIDATION_ERROR` (schema Zod), 500 `IN
 
 `PATCH /api/v1/webhooks/:id` **(proposto)**. Campos opcionais: `url`, `statuses`, `active`. `statuses` vale para eventos futuros (o filtro é na inserção); `url` é lida no envio e alcança também os pendentes **(proposto)**. O payload enfileirado não muda. Status: 200, 400, 401, 404.
 
-```json
-// request
-{ "statuses": ["PAID", "SHIPPED"], "active": true }
-// response 200
+Request:
+
+```http
+PATCH /api/v1/webhooks/b2a7e0c4-58d1-4f0e-8c3b-7a9d2e1f6c05 HTTP/1.1
+Authorization: Bearer <jwt>
+Content-Type: application/json
+
+{
+  "statuses": [
+    "PAID",
+    "SHIPPED"
+  ],
+  "active": true
+}
+```
+
+Response:
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
 {
   "id": "b2a7e0c4-58d1-4f0e-8c3b-7a9d2e1f6c05",
   "url": "https://cliente.example.com/webhooks/pedidos",
-  "statuses": ["PAID", "SHIPPED"],
+  "statuses": [
+    "PAID",
+    "SHIPPED"
+  ],
   "active": true
 }
 ```
@@ -170,18 +229,36 @@ Comuns a todos: 401 `UNAUTHORIZED`, 400 `VALIDATION_ERROR` (schema Zod), 500 `IN
 
 `DELETE /api/v1/webhooks/:id` **(proposto)**. Sem body. Status: 204, 401, 404. Destino dos eventos pendentes e do histórico: em aberto.
 
-```json
-// request — sem body
-// response 204 — sem body
+Request:
+
+```http
+DELETE /api/v1/webhooks/b2a7e0c4-58d1-4f0e-8c3b-7a9d2e1f6c05 HTTP/1.1
+Authorization: Bearer <jwt>
+```
+
+Response:
+
+```http
+HTTP/1.1 204 No Content
 ```
 
 ### **FDD-CONTRATO-05** — Rotacionar secret
 
 `POST /api/v1/webhooks/:id/rotate-secret` **(proposto)**. A antiga vale por mais 24h ([09:21] Sofia). Status: 200, 401, 404.
 
-```json
-// request — sem body
-// response 200
+Request:
+
+```http
+POST /api/v1/webhooks/b2a7e0c4-58d1-4f0e-8c3b-7a9d2e1f6c05/rotate-secret HTTP/1.1
+Authorization: Bearer <jwt>
+```
+
+Response:
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
 {
   "secret": "<nova secret>",
   "previousSecretExpiresAt": "2026-01-16T12:00:00.000Z"
@@ -192,20 +269,35 @@ Comuns a todos: 401 `UNAUTHORIZED`, 400 `VALIDATION_ERROR` (schema Zod), 500 `IN
 
 `GET /api/v1/webhooks/:id/deliveries` ([09:34] Marcos). Últimas 100 entregas, da mais recente para a mais antiga **(ordem proposta)**, com sucesso/falha, payload, resposta e tempo de resposta. Se 100 é limite fixo ou página, está em aberto. Status: 200, 401, 404.
 
-```json
-// request — sem body
-// response 200
+Request:
+
+```http
+GET /api/v1/webhooks/b2a7e0c4-58d1-4f0e-8c3b-7a9d2e1f6c05/deliveries HTTP/1.1
+Authorization: Bearer <jwt>
+```
+
+Response:
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
 {
-  "data": [{
-    "eventId": "0d9c4f7a-1e2b-4a88-b6d3-5c7e9f012a34",
-    "success": false,
-    "attempt": 1,
-    "responseStatus": 503,
-    "responseBody": "Service Unavailable",
-    "durationMs": 842,
-    "payload": { "event_type": "order.status_changed", "to_status": "SHIPPED" },
-    "createdAt": "2026-01-15T12:00:02.000Z"
-  }]
+  "data": [
+    {
+      "eventId": "0d9c4f7a-1e2b-4a88-b6d3-5c7e9f012a34",
+      "success": false,
+      "attempt": 1,
+      "responseStatus": 503,
+      "responseBody": "Service Unavailable",
+      "durationMs": 842,
+      "payload": {
+        "event_type": "order.status_changed",
+        "to_status": "SHIPPED"
+      },
+      "createdAt": "2026-01-15T12:00:02.000Z"
+    }
+  ]
 }
 ```
 
@@ -213,10 +305,23 @@ Comuns a todos: 401 `UNAUTHORIZED`, 400 `VALIDATION_ERROR` (schema Zod), 500 `IN
 
 `POST /api/v1/admin/webhooks/dead-letter/:id/replay` ([09:18] Diego). `requireRole('ADMIN')` ([09:36] Larissa). Status: 202 **(proposto)**, 401, 403, 404.
 
-```json
-// request — sem body
-// response 202
-{ "eventId": "0d9c4f7a-1e2b-4a88-b6d3-5c7e9f012a34", "status": "PENDING" }
+Request:
+
+```http
+POST /api/v1/admin/webhooks/dead-letter/4b8d2f61-9c0a-4e57-b3a2-1d6e8f90a7c5/replay HTTP/1.1
+Authorization: Bearer <jwt>
+```
+
+Response:
+
+```http
+HTTP/1.1 202 Accepted
+Content-Type: application/json
+
+{
+  "eventId": "0d9c4f7a-1e2b-4a88-b6d3-5c7e9f012a34",
+  "status": "PENDING"
+}
 ```
 
 ### **FDD-CONTRATO-08** — Requisição de saída para o cliente
@@ -231,8 +336,16 @@ Comuns a todos: 401 `UNAUTHORIZED`, 400 `VALIDATION_ERROR` (schema Zod), 500 `IN
 | `X-Timestamp` | momento do envio, para o cliente detectar replay (ISO 8601 **proposto**) |
 | `X-Webhook-Id` | id do cadastro de webhook |
 
-```json
-// request
+Request:
+
+```http
+POST https://cliente.example.com/webhooks/pedidos HTTP/1.1
+Content-Type: application/json
+X-Event-Id: 0d9c4f7a-1e2b-4a88-b6d3-5c7e9f012a34
+X-Signature: <HMAC-SHA256 do corpo>
+X-Timestamp: 2026-01-15T12:00:02.000Z
+X-Webhook-Id: b2a7e0c4-58d1-4f0e-8c3b-7a9d2e1f6c05
+
 {
   "event_id": "0d9c4f7a-1e2b-4a88-b6d3-5c7e9f012a34",
   "event_type": "order.status_changed",
@@ -244,8 +357,15 @@ Comuns a todos: 401 `UNAUTHORIZED`, 400 `VALIDATION_ERROR` (schema Zod), 500 `IN
   "customer_id": "6f1c2a9e-3b7d-4c21-9a55-0d8e1f2a3b4c",
   "total_cents": 15990
 }
-// response esperada: 2xx (proposto), corpo livre
 ```
+
+Response (do cliente):
+
+```http
+HTTP/1.1 204 No Content
+```
+
+O `204` é um exemplo: qualquer 2xx conta como sucesso **(proposto)** e o corpo é livre.
 
 `timestamp` é o momento do evento **(proposto)**; `X-Timestamp`, o do envio ([09:44] Diego). A assinatura cobre o corpo ([09:22] Sofia), portanto não protege o `X-Timestamp`.
 
