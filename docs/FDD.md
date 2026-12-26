@@ -10,31 +10,33 @@ Como construir o que o [RFC](./RFC.md) propõe. Problema e escopo de produto: [P
 
 ## Objetivos técnicos
 
-- Evento registrado se, e somente se, a mudança de status for confirmada.
-- Entrega abaixo de 10s no caminho sem falhas ([09:02] Marcos), com polling de 2s ([09:10] Larissa).
-- Nenhum I/O externo no processo da API.
-- Zero infraestrutura nova; padrões do projeto ([ADR-006](./adrs/ADR-006-reuso-dos-padroes-do-projeto.md)).
+- **FDD-OBJ-01** — Evento registrado se, e somente se, a mudança de status for confirmada.
+- **FDD-OBJ-02** — Entrega abaixo de 10s no caminho sem falhas ([09:02] Marcos), com polling de 2s ([09:10] Larissa).
+- **FDD-OBJ-03** — Nenhum I/O externo no processo da API.
+- **FDD-OBJ-04** — Zero infraestrutura nova; padrões do projeto ([ADR-006](./adrs/ADR-006-reuso-dos-padroes-do-projeto.md)).
 
 ## Escopo e exclusões
 
-**Dentro:** tabelas e migration; `publishWebhookEvent`; módulo `src/modules/webhooks` (novo, a criar); `src/worker.ts` (novo, a criar); CRUD de configuração, rotação de secret, histórico de entregas e replay de DLQ.
+**FDD-ESC-01** — Dentro: tabelas e migration; `publishWebhookEvent`; módulo `src/modules/webhooks` (novo, a criar); `src/worker.ts` (novo, a criar); CRUD de configuração, rotação de secret, histórico de entregas e replay de DLQ.
 
-**Fora:** email ao cliente ([09:37] Larissa); painel visual ([09:40] Larissa); rate limiting de saída ([09:39] Larissa); webhooks de entrada ([09:02] Marcos); arquivamento de linhas entregues após cerca de 30 dias ([09:08] Diego); múltiplos workers ([09:13] Diego); exactly-once ([09:25] Diego).
+**FDD-ESC-02** — Fora: email ao cliente ([09:37] Larissa); painel visual ([09:40] Larissa); rate limiting de saída ([09:39] Larissa); webhooks de entrada ([09:02] Marcos); arquivamento de linhas entregues após cerca de 30 dias ([09:08] Diego); múltiplos workers ([09:13] Diego); exactly-once ([09:25] Diego).
 
-Evento na criação do pedido (`OrderService.create`, que não passa por `changeStatus`): fora desta especificação **(proposto)**; ver [Pontos em aberto](#pontos-em-aberto).
+**FDD-ESC-03** — Evento na criação do pedido (`OrderService.create`, que não passa por `changeStatus`): fora desta especificação **(proposto)**; ver [Pontos em aberto](#pontos-em-aberto).
 
 ## Modelo de dados (proposto)
 
-Os campos de configuração vêm de [09:21] Bruno; estados e índices da outbox, de [09:08] Diego (pendente, processando, falhou, entregue); a DLQ, de [09:18] Diego. Os nomes `PENDING`, `PROCESSING`, `FAILED` e `DELIVERED` são **(propostos)**, no padrão dos enums de `prisma/schema.prisma`. Nomes de colunas e a tabela de entregas são **(propostos)**. IDs UUID `@db.Char(36)`, tabelas com `@@map` em snake_case, como em `prisma/schema.prisma`.
+Os campos de configuração vêm de [09:21] Bruno; estados e índices da outbox, de [09:08] Diego (pendente, processando, falhou, entregue); a DLQ, de [09:18] Diego. Os nomes `PENDING`, `PROCESSING`, `FAILED` e `DELIVERED` são **(propostos)**, no padrão dos enums de `prisma/schema.prisma`. Nomes de colunas e a tabela de entregas são **(propostos)**.
+
+**FDD-DADOS-06** — IDs UUID `@db.Char(36)` ([09:51] Larissa) e tabelas com `@@map` em snake_case, como em `prisma/schema.prisma`.
 
 | Tabela | Campos |
 |---|---|
-| `webhooks` | id, customerId, url, secret, previousSecret, previousSecretExpiresAt, statuses (JSON de `OrderStatus`), active, createdAt, updatedAt. Índice em customerId |
-| `webhook_outbox` | id, eventId, webhookId, orderId, payload (JSON), status (`PENDING`, `PROCESSING`, `FAILED`, `DELIVERED`), attempts, nextAttemptAt, createdAt. Índices em status e createdAt |
-| `webhook_dead_letter` | id, eventId, webhookId, orderId, payload, failureReason, failedAt |
-| `webhook_deliveries` **(proposta)** | id, eventId, webhookId, attempt, success, responseStatus, responseBody, durationMs, payload, createdAt |
+| **FDD-DADOS-01** — `webhooks` | id, customerId, url, secret, previousSecret, previousSecretExpiresAt, statuses (JSON de `OrderStatus`), active, createdAt, updatedAt. Índice em customerId |
+| **FDD-DADOS-02** — `webhook_outbox` | id, eventId, webhookId, orderId, payload (JSON), status (`PENDING`, `PROCESSING`, `FAILED`, `DELIVERED`), attempts, nextAttemptAt, createdAt. Índices em status e createdAt |
+| **FDD-DADOS-03** — `webhook_dead_letter` | id, eventId, webhookId, orderId, payload, failureReason, failedAt |
+| **FDD-DADOS-04** — `webhook_deliveries` **(proposta)** | id, eventId, webhookId, attempt, success, responseStatus, responseBody, durationMs, payload, createdAt |
 
-A secret precisa ser recuperável para assinar, portanto não pode ser guardada como hash. Cifragem em repouso não foi discutida.
+**FDD-DADOS-05** — A secret precisa ser recuperável para assinar, portanto não pode ser guardada como hash. Cifragem em repouso não foi discutida.
 
 ## Fluxos detalhados
 
@@ -94,7 +96,7 @@ Numa única transação **(proposto)**: inserir em `webhook_dead_letter` payload
 3. A linha da DLQ é mantida como evidência **(proposto)**.
 4. Log com o `userId` de quem executou ([09:36] Sofia).
 
-### Rotação de secret
+### **FDD-FLUXO-06** — Rotação de secret
 
 A nova secret substitui a atual; a antiga vai para `previousSecret` com expiração em 24h ([09:21] Sofia). Como assinar nesse intervalo está em aberto (RFC-QA-03). Assinar só com a nova anularia o objetivo da convivência; restam enviar duas assinaturas ou manter a antiga até expirar.
 
@@ -383,7 +385,7 @@ Os três primeiros códigos foram citados em [09:28] Bruno; os demais são **(pr
 | **FDD-ERR-06** | `WEBHOOK_DELIVERY_TIMEOUT` **(proposto)** | interno | motivo de falha | sem resposta em 10s |
 | **FDD-ERR-07** | `WEBHOOK_DELIVERY_FAILED` **(proposto)** | interno | motivo de falha | erro de rede ou resposta não 2xx **(proposto)** |
 
-**URL e Zod:** o middleware `validate` converte qualquer erro de schema em `VALIDATION_ERROR`. Para atender às duas falas (regra no Zod, código `WEBHOOK_INVALID_URL`), **(proposto)**: o schema da rota aceita string e o service aplica `z.string().url().startsWith('https://')`, lançando FDD-ERR-02.
+**FDD-VAL-01** — URL e Zod: o middleware `validate` converte qualquer erro de schema em `VALIDATION_ERROR`. Para atender às duas falas (regra no Zod, código `WEBHOOK_INVALID_URL`), **(proposto)**: o schema da rota aceita string e o service aplica `z.string().url().startsWith('https://')`, lançando FDD-ERR-02.
 
 ## Estratégias de resiliência
 
@@ -404,26 +406,26 @@ A reunião só definiu o uso do Pino ([09:29] Bruno) e o log do replay. O restan
 
 ## Dependências e compatibilidade
 
-- Nenhuma dependência nova: `fetch` (Node >=20) e `node:crypto` são nativos; Prisma, Zod, Pino, Express e `uuid` já estão em `package.json`.
-- Nova migration Prisma; não editar `prisma/migrations/20260519182739_init/migration.sql`.
-- Contratos existentes não mudam. `PATCH /api/v1/orders/:id/status` passa a poder falhar se a gravação na outbox falhar.
-- `orderId` na outbox, DLQ e histórico sem chave estrangeira **(proposto)**, para não quebrar `DELETE /api/v1/orders/:id` de pedido `CANCELLED`.
-- Uma FK de `webhooks` para `customers` faria a remoção de cliente com webhook falhar; `errorMiddleware` não trata esse erro do Prisma (P2003) e responderia 500. Definir `onDelete` na migration.
-- Implantação precisa de um segundo processo (`npm run worker`), com a mesma `DATABASE_URL`.
-- Revisão de segurança de HMAC e geração de secret antes do deploy, mínimo de dois dias úteis ([09:46] Sofia).
+- **FDD-DEP-01** — Nenhuma dependência nova: `fetch` (Node >=20) e `node:crypto` são nativos; Prisma, Zod, Pino, Express e `uuid` já estão em `package.json`.
+- **FDD-DEP-02** — Nova migration Prisma; não editar `prisma/migrations/20260519182739_init/migration.sql`.
+- **FDD-DEP-03** — Contratos existentes não mudam. `PATCH /api/v1/orders/:id/status` passa a poder falhar se a gravação na outbox falhar.
+- **FDD-DEP-04** — `orderId` na outbox, DLQ e histórico sem chave estrangeira **(proposto)**, para não quebrar `DELETE /api/v1/orders/:id` de pedido `CANCELLED`.
+- **FDD-DEP-05** — Uma FK de `webhooks` para `customers` faria a remoção de cliente com webhook falhar; `errorMiddleware` não trata esse erro do Prisma (P2003) e responderia 500. Definir `onDelete` na migration.
+- **FDD-DEP-06** — Implantação precisa de um segundo processo (`npm run worker`), com a mesma `DATABASE_URL`.
+- **FDD-DEP-07** — Revisão de segurança de HMAC e geração de secret antes do deploy, mínimo de dois dias úteis ([09:46] Sofia).
 
 ## Critérios de aceite técnicos
 
-- [ ] Mudança de status com webhook interessado cria linha na outbox; rollback não deixa linha.
-- [ ] Status não assinado não cria linha.
-- [ ] Payload reflete o estado da mudança mesmo após o pedido mudar.
-- [ ] `X-Signature` é verificável com a secret devolvida no cadastro; `http://` é recusado.
-- [ ] Sem resposta em 10s vira falha; atrasos seguem 1m/5m/30m/2h/12h, contagem conforme RFC-QA-01 (teste com relógio controlado).
-- [ ] Esgotadas as tentativas, o evento está na DLQ e fora da outbox.
-- [ ] Replay: 403 para OPERATOR; para ADMIN, recoloca como `PENDING` e registra o usuário.
-- [ ] Após rotação, o cliente com a secret antiga ainda valida por 24h.
-- [ ] Reiniciar a API não interrompe entregas.
-- [ ] Nenhuma secret aparece em log **(proposto**; motivação: [09:22] Diego).
+- [ ] **FDD-CA-01** — Mudança de status com webhook interessado cria linha na outbox; rollback não deixa linha.
+- [ ] **FDD-CA-02** — Status não assinado não cria linha.
+- [ ] **FDD-CA-03** — Payload reflete o estado da mudança mesmo após o pedido mudar.
+- [ ] **FDD-CA-04** — `X-Signature` é verificável com a secret devolvida no cadastro; `http://` é recusado.
+- [ ] **FDD-CA-05** — Sem resposta em 10s vira falha; atrasos seguem 1m/5m/30m/2h/12h, contagem conforme RFC-QA-01 (teste com relógio controlado).
+- [ ] **FDD-CA-06** — Esgotadas as tentativas, o evento está na DLQ e fora da outbox.
+- [ ] **FDD-CA-07** — Replay: 403 para OPERATOR; para ADMIN, recoloca como `PENDING` e registra o usuário.
+- [ ] **FDD-CA-08** — Após rotação, o cliente com a secret antiga ainda valida por 24h.
+- [ ] **FDD-CA-09** — Reiniciar a API não interrompe entregas.
+- [ ] **FDD-CA-10** — Nenhuma secret aparece em log **(proposto**; motivação: [09:22] Diego).
 
 ## Integração com o sistema existente
 
@@ -451,12 +453,12 @@ A reunião só definiu o uso do Pino ([09:29] Bruno) e o log do replay. O restan
 
 Questões de arquitetura: RFC-QA-01 a 11, no [RFC](./RFC.md#questões-em-aberto). Específicas de implementação:
 
-- O replay preserva o `event_id`? (proposta em FDD-FLUXO-05)
-- Só 2xx é sucesso? Codificação de `X-Signature` e formato de `X-Timestamp`?
-- Eventos pendentes de webhook removido ou desativado: descartar, entregar ou mandar à DLQ?
-- Criação do pedido (`OrderService.create`) deve gerar evento?
-- Papel do estado `FAILED` (ver FDD-FLUXO-03).
-- Nome do arquivo do processador: `webhook.worker.ts` ou `webhook.processor.ts` (novo, a criar) ([09:28] Bruno).
-- Tamanho do lote; configuração de polling e timeout (`src/config/env.ts` não tem variáveis para isso).
-- Onde persistir o histórico e por quanto tempo; 100 fixos ou paginados.
-- Rotação repetida dentro das 24h.
+- **FDD-QA-01** — O replay preserva o `event_id`? (proposta em FDD-FLUXO-05)
+- **FDD-QA-02** — Só 2xx é sucesso? Codificação de `X-Signature` e formato de `X-Timestamp`?
+- **FDD-QA-03** — Eventos pendentes de webhook removido ou desativado: descartar, entregar ou mandar à DLQ?
+- **FDD-QA-04** — Criação do pedido (`OrderService.create`) deve gerar evento?
+- **FDD-QA-05** — Papel do estado `FAILED` (ver FDD-FLUXO-03).
+- **FDD-QA-06** — Nome do arquivo do processador: `webhook.worker.ts` ou `webhook.processor.ts` (novo, a criar) ([09:28] Bruno).
+- **FDD-QA-07** — Tamanho do lote; configuração de polling e timeout (`src/config/env.ts` não tem variáveis para isso).
+- **FDD-QA-08** — Onde persistir o histórico e por quanto tempo; 100 fixos ou paginados.
+- **FDD-QA-09** — Rotação repetida dentro das 24h.
