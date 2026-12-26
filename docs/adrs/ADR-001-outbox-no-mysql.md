@@ -45,7 +45,7 @@ Detalhes decididos na reunião:
 
 Trade-off: abre-se mão de uma fila dedicada e reativa em troca de consistência transacional e zero infra nova, ao custo de carga extra no MySQL e de tabela a manter.
 
-**Em aberto:** linhas presas em "processando" ([RFC-QA-08](../RFC.md#questões-em-aberto)); colunas da tabela e evento na criação do pedido no [FDD](../FDD.md#pontos-em-aberto).
+**Em aberto:** linhas presas em "processando" ([RFC-QA-08](../RFC.md#questões-em-aberto)); evento na criação do pedido nos [pontos em aberto do FDD](../FDD.md#pontos-em-aberto). As colunas propostas estão no [modelo de dados do FDD](../FDD.md#modelo-de-dados-proposto).
 
 ## Referências
 

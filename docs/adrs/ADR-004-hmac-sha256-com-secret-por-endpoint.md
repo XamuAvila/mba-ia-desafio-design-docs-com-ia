@@ -41,7 +41,7 @@ Fora deste ADR por decisão dos próprios falantes: https obrigatório é "só u
 
 Trade-off: segurança e isolamento por cliente em troca de gestão de secrets (armazenar, rotacionar, conviver com duas válidas) e de revisão de segurança antes do deploy.
 
-**Em aberto:** [RFC-QA-03](../RFC.md#questões-em-aberto); o armazenamento da secret anterior e a rota de rotação estão propostos no [FDD](../FDD.md#contratos-públicos).
+**Em aberto:** [RFC-QA-03](../RFC.md#questões-em-aberto); o armazenamento da secret anterior está proposto no [modelo de dados do FDD](../FDD.md#modelo-de-dados-proposto) e a rota de rotação, nos [contratos públicos](../FDD.md#contratos-públicos).
 
 ## Referências
 
