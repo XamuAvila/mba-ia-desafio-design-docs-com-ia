@@ -2,10 +2,10 @@
 
 ## Metadados
 
-- **Autor:** Larissa (Tech Lead), que se comprometeu a abrir o documento de design ([09:50] Larissa)
+- **Autor:** redigido a partir da reunião; responsável: Larissa (Tech Lead), que se comprometeu a abrir o documento de design ([09:50] Larissa)
 - **Status:** Em revisão
-- **Data:** a transcrição não registra a data de calendário; a reunião de origem foi numa quinta-feira, 09:00
-- **Revisores:** Larissa (Tech Lead), Marcos (Product Manager), Bruno (Eng. Pleno, Pedidos), Diego (Eng. Sênior, Plataforma), Sofia (Engenharia de Segurança)
+- **Data do documento:** 2026-12-26 (redação). A transcrição não registra a data de calendário da reunião, só que foi numa quinta-feira, 09:00
+- **Revisores:** Larissa (Tech Lead, também responsável pelo documento), Marcos (Product Manager), Bruno (Eng. Pleno, Pedidos), Diego (Eng. Sênior, Plataforma), Sofia (Engenharia de Segurança)
 - **Documentos relacionados:** [PRD](./PRD.md) (problema e escopo), [FDD](./FDD.md) (implementação)
 
 ## Resumo executivo (TL;DR)
@@ -39,7 +39,7 @@ flowchart LR
 4. **Segurança.** HTTPS obrigatório; corpo assinado com HMAC-SHA256, secret única por endpoint, rotação com 24h de convivência; limite de 64KB por payload.
 5. **Semântica.** At-least-once; o cliente deduplica pelo `X-Event-Id`.
 6. **Autoatendimento por API.** Cadastro, edição, remoção, listagem, rotação de secret e histórico de entregas. Sem interface visual.
-7. **Aderência ao código.** Módulo `src/modules/webhooks` no padrão dos demais, entry-point `src/worker.ts`, erros `WEBHOOK_*` sobre `AppError`, Pino, middleware de erro e Zod já existentes.
+7. **Aderência ao código.** Módulo `src/modules/webhooks` (novo, a criar) no padrão dos demais, entry-point `src/worker.ts` (novo, a criar), erros `WEBHOOK_*` sobre `AppError`, Pino, middleware de erro e Zod já existentes.
 
 Contratos, fluxos, modelo de dados e matriz de erros estão no [FDD](./FDD.md).
 
@@ -54,23 +54,27 @@ Contratos, fluxos, modelo de dados e matriz de erros estão no [FDD](./FDD.md).
 
 ## Questões em aberto
 
-- **RFC-QA-01 — O que conta como tentativa?** A decisão fala em "5 tentativas" com cinco intervalos ([09:17] Larissa). Os cerca de 15 horas "entre primeira falha e última tentativa" ([09:17] Diego) só fecham com envio inicial mais cinco retentativas. Precisa de confirmação.
-- **RFC-QA-02 — Ordem por pedido sob retry.** A ordem por `order_id` foi assumida com um único worker ([09:12] Diego), mas um evento em backoff pode ser ultrapassado por um posterior do mesmo pedido. A reunião não tratou: bloquear os seguintes daquele pedido ou aceitar a inversão e documentar? Com múltiplos workers, o problema fica adiado ([09:13] Diego).
-- **RFC-QA-03 — Assinatura durante a rotação.** A secret antiga vale por 24h em paralelo ([09:21] Sofia), mas não se definiu se o envio leva duas assinaturas ou qual secret assina.
-- **RFC-QA-04 — Vários webhooks por cliente.** A reunião prevê clientes com mais de um endpoint ([09:44] Sofia), mas não se a outbox guarda uma linha por evento ou uma por destino. O FDD propõe uma por destino.
-- **RFC-QA-05 — Payload acima de 64KB.** Decidiu-se erro, sem truncar ([09:24] Larissa). Falta definir o efeito: abortar a mudança de status ou registrar só a falha do webhook.
-- **RFC-QA-06 — Rate limiting de saída.** Um cliente com 50 mudanças por minuto receberia 50 chamadas; ficou "observar e decidir depois" ([09:39] Larissa).
-- **RFC-QA-07 — Quem pode gerir o webhook de qual cliente?** O `customerId` vem do body ou do path, não do JWT ([09:32] Larissa), e o CRUD aceita qualquer role autenticada "por enquanto" ([09:37] Sofia). Não há vínculo usuário–cliente no schema nem checagem de posse decidida.
-- **RFC-QA-08 — Eventos presos em "processando".** O estado foi citado ([09:08] Diego), sem regra de recuperação se o worker cair no meio de um envio.
+- **RFC-QA-01 — O que conta como tentativa?** *(identificada na revisão, não discutida na reunião)* A decisão fala em "5 tentativas" com cinco intervalos ([09:17] Larissa). Os cerca de 15 horas "entre primeira falha e última tentativa" ([09:17] Diego) só fecham com envio inicial mais cinco retentativas. Precisa de confirmação.
+- **RFC-QA-02 — Ordem por pedido sob retry.** *(identificada na revisão, não discutida na reunião)* A ordem por `order_id` foi assumida com um único worker ([09:12] Diego), mas um evento em backoff pode ser ultrapassado por um posterior do mesmo pedido. Bloquear os seguintes daquele pedido ou aceitar a inversão e documentar?
+- **RFC-QA-03 — Assinatura durante a rotação.** *(identificada na revisão, não discutida na reunião)* A secret antiga vale por 24h em paralelo ([09:21] Sofia), mas não se definiu se o envio leva duas assinaturas ou qual secret assina.
+- **RFC-QA-04 — Vários webhooks por cliente.** *(identificada na revisão, não discutida na reunião)* A reunião prevê clientes com mais de um endpoint ([09:44] Sofia), mas não se a outbox guarda uma linha por evento ou uma por destino. O FDD propõe uma por destino, com o mesmo `event_id`; nesse caso o cliente precisa deduplicar pelo par (`X-Webhook-Id`, `X-Event-Id`), porque só pelo `X-Event-Id` descartaria a entrega ao segundo endpoint. A alternativa é um `event_id` por destino.
+- **RFC-QA-05 — Payload acima de 64KB.** *(identificada na revisão, não discutida na reunião)* Decidiu-se erro, sem truncar ([09:24] Larissa). Falta definir o efeito: abortar a mudança de status ou registrar só a falha do webhook.
+- **RFC-QA-06 — Rate limiting de saída.** *(levantada na reunião [09:38] Diego)* Um cliente com 50 mudanças por minuto receberia 50 chamadas; ficou "observar e decidir depois" ([09:39] Larissa).
+- **RFC-QA-07 — Quem pode gerir o webhook de qual cliente?** *(identificada na revisão, não discutida na reunião)* O `customerId` vem do body ou do path, não do JWT ([09:32] Larissa). Não há vínculo usuário–cliente no schema nem checagem de posse decidida.
+- **RFC-QA-08 — Eventos presos em "processando".** *(identificada na revisão, não discutida na reunião)* O estado foi citado ([09:08] Diego), sem regra de recuperação se o worker cair no meio de um envio.
+- **RFC-QA-09 — Escala para vários workers.** *(levantada na reunião [09:13] Bruno)* Com workers em paralelo a ordem se perde; particionar por `order_id` ou usar lock pessimista ficou como "problema do futuro" ([09:13] Diego).
+- **RFC-QA-10 — Endurecer as roles do CRUD de configuração.** *(levantada na reunião [09:36] Marcos)* Qualquer role autenticada é aceita "por enquanto"; "mais pra frente a gente pode endurecer" ([09:37] Sofia).
+- **RFC-QA-11 — Aviso por email em caso de falha.** *(levantada na reunião [09:37] Marcos)* Fora desta fase; reavaliar "depois que a gente medir o impacto" ([09:37] Larissa).
 
 ## Impacto e riscos
 
 **Impacto:** alteração no caminho crítico de pedidos; novas tabelas e migration; mais um processo para implantar e monitorar; novos endpoints; clientes precisam validar HMAC e deduplicar. A revisão de segurança pede ao menos dois dias úteis antes do deploy ([09:46] Sofia).
 
-- **RFC-RISK-01 — Cliente lento atrasa os demais.** Com um worker e timeout de 10s, envios em série a um endpoint lento podem estourar a meta de 10s de outros clientes. Mitigação proposta: medir a idade do pendente mais antigo e decidir sobre concorrência entre pedidos distintos.
-- **RFC-RISK-02 — A outbox entra no caminho crítico.** Falha na gravação do evento desfaz a mudança de status, por decisão ([09:40] Bruno). Mitigação: função pequena sobre o `tx` existente, sem I/O externo, coberta por testes de rollback.
-- **RFC-RISK-03 — Exposição entre clientes.** Sem checagem de posse, um usuário autenticado poderia apontar eventos de outro cliente para uma URL sua. Mitigação: resolver RFC-QA-07 na revisão de segurança.
-- **RFC-RISK-04 — Prazo comercial.** A Atlas quer a entrega até o fim de novembro ([09:45] Marcos); a estimativa é de três sprints, sem datas de início definidas. Mitigação: Marcos confirma o prazo com o cliente ([09:47] Marcos) e o escopo adiado permanece fora.
+- **RFC-RISK-01 — A outbox entra no caminho crítico.** Falha na gravação do evento desfaz a mudança de status, por decisão ([09:40] Bruno). Mitigação: função pequena sobre o `tx` existente, sem I/O externo.
+- **RFC-RISK-02 — Exposição entre clientes.** Sem checagem de posse, um usuário autenticado poderia apontar eventos de outro cliente para uma URL sua. Mitigação: resolver RFC-QA-07 na revisão de segurança.
+- **RFC-RISK-03 — Prazo comercial.** A Atlas quer a entrega até o fim de novembro ([09:45] Marcos); a estimativa é de três sprints, sem datas de início definidas. Mitigação: Marcos confirma o prazo com o cliente ([09:47] Marcos) e o escopo adiado permanece fora.
+
+Riscos de implementação (envio em série, linhas presas, duração da transação) estão no [FDD](./FDD.md#riscos-e-mitigação).
 
 ## Decisões relacionadas
 
