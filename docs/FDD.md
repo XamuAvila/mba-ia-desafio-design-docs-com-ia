@@ -83,6 +83,8 @@ onFailure(row):
   else status = 'PENDING'; nextAttemptAt = now + delay
 ```
 
+O valor de `MAX_ENVIOS` depende da questão em aberto [RFC-QA-01](./RFC.md#questões-em-aberto).
+
 A linha volta a `PENDING` **(proposto)**, pois o worker lê só pendentes ([09:08] Diego). O uso do estado `FAILED` (o "falhou" da mesma fala) não foi definido, e o [ADR-003](./adrs/ADR-003-retry-com-backoff-exponencial-e-dlq.md) deixa o ponto em aberto; se ele marcar a linha que aguarda retry, o worker terá de ler também esse estado.
 
 ### **FDD-FLUXO-04** — Envio à DLQ
@@ -421,7 +423,7 @@ A reunião só definiu o uso do Pino ([09:29] Bruno) e o log do replay. O restan
 - [ ] **FDD-CA-03** — Payload reflete o estado da mudança mesmo após o pedido mudar.
 - [ ] **FDD-CA-04** — `X-Signature` é verificável com a secret devolvida no cadastro; `http://` é recusado.
 - [ ] **FDD-CA-05** — Sem resposta em 10s vira falha; atrasos seguem 1m/5m/30m/2h/12h, contagem conforme RFC-QA-01 (teste com relógio controlado).
-- [ ] **FDD-CA-06** — Esgotadas as tentativas, o evento está na DLQ e fora da outbox.
+- [ ] **FDD-CA-06** — Esgotadas as tentativas, o evento está na DLQ e fora da outbox **(proposto**: a remoção da outbox, ver FDD-FLUXO-04).
 - [ ] **FDD-CA-07** — Replay: 403 para OPERATOR; para ADMIN, recoloca como `PENDING` e registra o usuário.
 - [ ] **FDD-CA-08** — Após rotação, o cliente com a secret antiga ainda valida por 24h.
 - [ ] **FDD-CA-09** — Reiniciar a API não interrompe entregas.
@@ -430,7 +432,7 @@ A reunião só definiu o uso do Pino ([09:29] Bruno) e o log do replay. O restan
 ## Integração com o sistema existente
 
 - **FDD-INT-01** — `src/modules/orders/order.service.ts`: em `changeStatus`, chamar `publishWebhookEvent(tx, order, from, to)` dentro da mesma transação ([09:40] Bruno), logo após `tx.orderStatusHistory.create` e antes da releitura do pedido **(posição proposta)**. O construtor não muda.
-- **FDD-INT-02** — `src/shared/errors/app-error.ts`: base (`statusCode`, `errorCode`, `details`) das classes `WebhookNotFoundError` e afins.
+- **FDD-INT-02** — `src/shared/errors/app-error.ts`: base (`statusCode`, `errorCode`, `details`) das classes `WebhookNotFoundError` (nova, a criar) e afins.
 - **FDD-INT-03** — `src/shared/errors/http-errors.ts`: `BadRequestError` e `UnprocessableEntityError` aceitam código próprio; `NotFoundError` não.
 - **FDD-INT-04** — `src/middlewares/error.middleware.ts`: nenhuma alteração; já serializa qualquer `AppError` ([09:29] Bruno).
 - **FDD-INT-05** — `src/middlewares/auth.middleware.ts`: `authenticate` em todas as rotas; `requireRole('ADMIN')` no replay. Roles existentes: `ADMIN` e `OPERATOR`.
