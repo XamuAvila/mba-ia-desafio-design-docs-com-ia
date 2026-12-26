@@ -28,7 +28,7 @@ Atlas Comercial, MaxDistribuição e Nova Cargo pediram formalmente a notificaç
 |---|---|---|
 | **PRD-OBJ-01** — Notificar em "tempo real" | tempo entre a mudança de status e o recebimento pelo cliente disponível | abaixo de 10 segundos ([09:02] Marcos) |
 | **PRD-OBJ-02** — Não perder eventos | mudanças confirmadas, com webhook interessado, sem evento registrado | zero ([09:06] Diego) |
-| **PRD-OBJ-03** — Entregar no prazo estimado | sprints até produção, com revisão de segurança | 3 ([09:47] Larissa) |
+| **PRD-OBJ-03** — Entregar no prazo estimado (meta de entrega; o sucesso do produto se mede por OBJ-01 e OBJ-02) | sprints até produção, com revisão de segurança | 3 ([09:47] Larissa) |
 
 ## Escopo
 
@@ -66,7 +66,7 @@ O CRUD de configuração aceita qualquer role autenticada, por enquanto ([09:37]
 
 ## Requisitos não funcionais
 
-- **PRD-NFR-01** — Latência percebida abaixo de 10 segundos; a plataforma verifica novos eventos a cada 2 segundos ([09:10] Larissa).
+- **PRD-NFR-01** — Latência percebida abaixo de 10 segundos ([09:02] Marcos); a plataforma verifica novos eventos a cada 2 segundos ([09:10] Larissa).
 - **PRD-NFR-02** — Cliente que não responder em 10 segundos conta como falha ([09:42] Diego).
 - **PRD-NFR-03** — Payload limitado a 64KB; acima disso é erro ([09:24] Larissa).
 - **PRD-NFR-04** — Somente URLs https ([09:23] Sofia).
@@ -75,7 +75,7 @@ O CRUD de configuração aceita qualquer role autenticada, por enquanto ([09:37]
 - **PRD-NFR-07** — Mudança de status e registro do evento são atômicos ([09:40] Bruno).
 - **PRD-NFR-08** — A entrega roda separada da API; reiniciar a API não a interrompe ([09:11] Diego).
 - **PRD-NFR-09** — Sem infraestrutura nova ([09:07] Diego).
-- **PRD-NFR-10** — Ordem apenas por pedido e enquanto houver um único processador; o efeito dos reenvios sobre a ordem está em aberto ([RFC-QA-02](./RFC.md#questões-em-aberto)).
+- **PRD-NFR-10** — Ordem apenas por pedido e enquanto houver um único processador ([09:12] Diego; [09:13] Larissa); o efeito dos reenvios sobre a ordem está em aberto ([RFC-QA-02](./RFC.md#questões-em-aberto)).
 
 ## Decisões e trade-offs principais
 
@@ -91,7 +91,7 @@ O CRUD de configuração aceita qualquer role autenticada, por enquanto ([09:37]
 
 ## Dependências
 
-- **PRD-DEP-01** — Alteração na mudança de status de pedidos, pelo time de Pedidos ([09:40] Bruno).
+- **PRD-DEP-01** — Alteração em `changeStatus`, proposta por Bruno (time de Pedidos) ([09:40] Bruno).
 - **PRD-DEP-02** — Revisão de segurança da Sofia antes do deploy, mínimo de dois dias úteis ([09:46] Sofia).
 - **PRD-DEP-03** — Documentação de integração no portal do desenvolvedor, incluindo deduplicação, por Marcos ([09:26] Marcos).
 - **PRD-DEP-04** — Cliente expõe endpoint https ([09:23] Sofia), valida a assinatura ([09:20] Sofia) e deduplica ([09:25] Diego).
@@ -99,7 +99,7 @@ O CRUD de configuração aceita qualquer role autenticada, por enquanto ([09:37]
 
 ## Riscos e mitigação
 
-Probabilidade e impacto não foram classificados na reunião; são **avaliação da equipe de documentação**, a validar.
+Probabilidade e impacto não foram classificados na reunião; são **avaliação de quem redigiu o documento**, a validar.
 
 | Risco | Probabilidade | Impacto | Mitigação |
 |---|---|---|---|
@@ -122,7 +122,9 @@ Probabilidade e impacto não foram classificados na reunião; são **avaliação
 
 ## Estratégia de testes e validação
 
-- Testes de integração no padrão atual: Vitest e Supertest contra MySQL real, em `tests/`, com as tabelas novas na limpeza de `tests/setup.ts`. Os testes de pedidos (`tests/orders.test.ts`) devem continuar passando.
-- Atomicidade: forçar falha na gravação do evento e verificar que o status não muda.
-- Ponta a ponta ([09:46] Larissa): um receptor de teste valida assinatura e headers e simula lentidão, erro e indisponibilidade; o backoff usa relógio controlado.
-- Revisão de segurança de HMAC e geração de secret pela Sofia antes do deploy.
+- Testes de integração e ponta a ponta fazem parte da entrega ([09:46] Larissa).
+- Cenários dos clientes a validar: notificação recebida em menos de 10 segundos; indisponibilidade de duas horas seguida de entrega; filtro por status; rotação de secret com 24 horas de convivência; reprocessamento só por administrador.
+- Garantia a validar: se o evento não puder ser registrado, o status do pedido não muda.
+- Revisão de segurança de HMAC e geração de secret pela Sofia antes do deploy ([09:46] Sofia).
+
+Como testar está no [FDD](./FDD.md#integração-com-o-sistema-existente).
