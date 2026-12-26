@@ -78,7 +78,7 @@ Saída em BLOCKER / SHOULD-FIX / NIT, com correção concreta.
 
 ## Iterações e ajustes
 
-Foram **3 ciclos principais**: geração (ADRs, RFC, FDD, PRD), cruzamento de fontes ao montar o Tracker e revisão independente seguida de correções. A verificação automática passava enquanto parte dos erros abaixo ainda existia: ela confere forma e existência, não se a fala sustenta a frase.
+Foram **4 ciclos principais**: geração (ADRs, RFC, FDD, PRD), cruzamento de fontes ao montar o Tracker, revisão independente seguida de correções e uma conferência contra os critérios de aceite. A verificação automática passava enquanto parte dos erros abaixo ainda existia: ela confere forma e existência, não se a fala sustenta a frase.
 
 Pegos pelo próprio agente, antes do commit:
 
@@ -93,6 +93,7 @@ Pegos depois:
 - **Arquivos inexistentes citados como existentes.** `src/worker.ts` e `src/modules/webhooks` passaram a ser marcados como "(novo, a criar)".
 - **Erro sobre o código.** O ADR-006 dizia que `WEBHOOK_INVALID_URL` exigia uma subclasse de erro. `BadRequestError`, em `src/shared/errors/http-errors.ts`, já aceita código próprio com status 400. O engano nasceu na extração e foi copiado para o ADR.
 - **Requisito sem fonte.** O FDD mandava não seguir redirects; ninguém disse isso. Removido. Códigos `WEBHOOK_*` que a reunião não citou passaram a ser marcados como propostos.
+- **Conferência contra os critérios de aceite.** Sobraram uma referência a um texto que já não estava no ADR-003, um link do ADR-001 para a seção errada, contratos sem o exemplo completo de request e itens sem ID, fora do Tracker. Todos foram corrigidos.
 
 ## Como navegar a entrega
 
