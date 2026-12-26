@@ -16,11 +16,11 @@ Atlas Comercial, MaxDistribuição e Nova Cargo pediram formalmente a notificaç
 
 **Cenários:**
 
-- O cliente cadastra um webhook só para `SHIPPED` e `DELIVERED` e passa a ser avisado desses eventos, sem consultar a lista de pedidos.
-- O sistema do cliente sai do ar em uma manutenção de duas horas; as notificações são reenviadas quando ele volta.
-- Uma entrega esgota as tentativas; um administrador a reprocessa depois que o cliente corrige o problema.
-- O cliente suspeita que a secret vazou e gera outra, com 24 horas para migrar.
-- O cliente consulta o histórico para descobrir por que não recebeu um evento.
+- **PRD-CEN-01** — O cliente cadastra um webhook só para `SHIPPED` e `DELIVERED` e passa a ser avisado desses eventos, sem consultar a lista de pedidos.
+- **PRD-CEN-02** — O sistema do cliente sai do ar em uma manutenção de duas horas; as notificações são reenviadas quando ele volta.
+- **PRD-CEN-03** — Uma entrega esgota as tentativas; um administrador a reprocessa depois que o cliente corrige o problema.
+- **PRD-CEN-04** — O cliente suspeita que a secret vazou e gera outra, com 24 horas para migrar.
+- **PRD-CEN-05** — O cliente consulta o histórico para descobrir por que não recebeu um evento.
 
 ## Objetivos e métricas de sucesso
 
@@ -62,7 +62,7 @@ Cadastro, edição, remoção e listagem de webhooks por API; filtro por status;
 - **PRD-FR-12** — Permitir que um administrador reprocesse uma entrega guardada ([09:18] Diego; [09:36] Sofia).
 - **PRD-FR-13** — Registrar quem fez cada reprocessamento ([09:36] Sofia).
 
-O CRUD de configuração aceita qualquer role autenticada, por enquanto ([09:37] Sofia); o reprocessamento exige ADMIN ([09:36] Larissa).
+**PRD-FR-14** — O CRUD de configuração aceita qualquer role autenticada, por enquanto ([09:37] Sofia); o reprocessamento exige ADMIN ([09:36] Larissa).
 
 ## Requisitos não funcionais
 
@@ -81,13 +81,13 @@ O CRUD de configuração aceita qualquer role autenticada, por enquanto ([09:37]
 
 | Decisão | O que se ganha / o que se paga |
 |---|---|
-| [Outbox no MySQL](./adrs/ADR-001-outbox-no-mysql.md) | não perde evento, sem infra nova / mais carga no banco |
-| [Worker separado com polling](./adrs/ADR-002-worker-em-processo-separado-com-polling.md) | isolamento e simplicidade / até 2s de espera, mais um processo |
-| [Retry e DLQ](./adrs/ADR-003-retry-com-backoff-exponencial-e-dlq.md) | tolera indisponibilidade longa / falha pode levar cerca de 15h a se confirmar |
-| [HMAC por endpoint](./adrs/ADR-004-hmac-sha256-com-secret-por-endpoint.md) | isolamento entre clientes / gestão de várias secrets |
-| [At-least-once](./adrs/ADR-005-entrega-at-least-once-com-x-event-id.md) | simplicidade / cliente precisa deduplicar |
-| [Reuso dos padrões](./adrs/ADR-006-reuso-dos-padroes-do-projeto.md) | menor risco de implementação / herda limites atuais, como só duas roles |
-| [Snapshot do payload](./adrs/ADR-007-payload-snapshot-na-insercao.md) | evento fiel ao momento / dado pode estar desatualizado na chegada |
+| **PRD-DEC-01** — [Outbox no MySQL](./adrs/ADR-001-outbox-no-mysql.md) | não perde evento, sem infra nova / mais carga no banco |
+| **PRD-DEC-02** — [Worker separado com polling](./adrs/ADR-002-worker-em-processo-separado-com-polling.md) | isolamento e simplicidade / até 2s de espera, mais um processo |
+| **PRD-DEC-03** — [Retry e DLQ](./adrs/ADR-003-retry-com-backoff-exponencial-e-dlq.md) | tolera indisponibilidade longa / falha pode levar cerca de 15h a se confirmar |
+| **PRD-DEC-04** — [HMAC por endpoint](./adrs/ADR-004-hmac-sha256-com-secret-por-endpoint.md) | isolamento entre clientes / gestão de várias secrets |
+| **PRD-DEC-05** — [At-least-once](./adrs/ADR-005-entrega-at-least-once-com-x-event-id.md) | simplicidade / cliente precisa deduplicar |
+| **PRD-DEC-06** — [Reuso dos padrões](./adrs/ADR-006-reuso-dos-padroes-do-projeto.md) | menor risco de implementação / herda limites atuais, como só duas roles |
+| **PRD-DEC-07** — [Snapshot do payload](./adrs/ADR-007-payload-snapshot-na-insercao.md) | evento fiel ao momento / dado pode estar desatualizado na chegada |
 
 ## Dependências
 
@@ -122,9 +122,9 @@ Probabilidade e impacto não foram classificados na reunião; são **avaliação
 
 ## Estratégia de testes e validação
 
-- Testes de integração e ponta a ponta fazem parte da entrega ([09:46] Larissa).
-- Cenários dos clientes a validar: notificação recebida em menos de 10 segundos; indisponibilidade de duas horas seguida de entrega; filtro por status; rotação de secret com 24 horas de convivência; reprocessamento só por administrador.
-- Garantia a validar: se o evento não puder ser registrado, o status do pedido não muda.
-- Revisão de segurança de HMAC e geração de secret pela Sofia antes do deploy ([09:46] Sofia).
+- **PRD-TST-01** — Testes de integração e ponta a ponta fazem parte da entrega ([09:46] Larissa).
+- **PRD-TST-02** — Cenários dos clientes a validar: notificação recebida em menos de 10 segundos; indisponibilidade de duas horas seguida de entrega; filtro por status; rotação de secret com 24 horas de convivência; reprocessamento só por administrador.
+- **PRD-TST-03** — Garantia a validar: se o evento não puder ser registrado, o status do pedido não muda.
+- **PRD-TST-04** — Revisão de segurança de HMAC e geração de secret pela Sofia antes do deploy ([09:46] Sofia).
 
 Como testar está no [FDD](./FDD.md#integração-com-o-sistema-existente).
